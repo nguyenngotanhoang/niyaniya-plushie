@@ -17,6 +17,7 @@ A minimal web page to pat and rub Blue Archive & Sensei plushies.
 - `/10` — Hikari
 - `/11` — Natsu
 - `/12` — Nozomi
+- `/health-stats/` — website status and browser-local pat stats
 
 ## Features
 
@@ -25,6 +26,7 @@ A minimal web page to pat and rub Blue Archive & Sensei plushies.
 - Press and drag back and forth across her head to rub/pet continuously with the PatPat "pat" voice clips (`assets/rub-pat-*.mp3`)
 - Probabilistic JP student voice lines (`assets/voices/<student>/*.mp3`) for all 10 Blue Archive students (excluded on Niyaniya, vindvdv, and miya) with non-overlapping playback
 - Independent pat counter per plushie persisted in `localStorage`
+- `/health-stats/` checks the site's availability and summarizes pat counters stored in the current browser; it does not report global visits or requests
 
 ## Run locally
 

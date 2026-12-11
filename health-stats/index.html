@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Website status and local usage stats for Pat Plushies.">
+  <title>Health &amp; Stats · Pat Plushies</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      background: Canvas;
+      color: CanvasText;
+    }
+    body {
+      box-sizing: border-box;
+      display: grid;
+      min-height: 100vh;
+      margin: 0;
+      padding: 2rem 1rem;
+      place-items: center;
+    }
+    main {
+      width: min(100%, 40rem);
+    }
+    h1 { margin-bottom: 0.4rem; }
+    .muted, .note { color: GrayText; }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+    .card {
+      padding: 1.25rem;
+      border: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
+      border-radius: 1rem;
+      background: color-mix(in srgb, CanvasText 4%, Canvas);
+    }
+    .label { margin: 0 0 0.5rem; font-size: 0.9rem; }
+    .value { margin: 0; font-size: 1.6rem; font-weight: 700; }
+    .note { font-size: 0.9rem; line-height: 1.5; }
+    button, a { color: LinkText; }
+    button {
+      padding: 0.55rem 0.8rem;
+      border: 1px solid color-mix(in srgb, CanvasText 25%, transparent);
+      border-radius: 0.6rem;
+      background: ButtonFace;
+      cursor: pointer;
+    }
+    #status[data-state="online"] { color: #16803c; }
+    #status[data-state="offline"] { color: #c62828; }
+    #status[data-state="checking"] { color: GrayText; }
+    @media (prefers-color-scheme: dark) {
+      #status[data-state="online"] { color: #65d889; }
+      #status[data-state="offline"] { color: #ff7b72; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Health &amp; Stats</h1>
+    <p class="muted">A live check of the site and pat counts saved in this browser.</p>
+
+    <section class="cards" aria-label="Website health and stats">
+      <article class="card">
+        <h2 class="label">Website status</h2>
+        <p class="value" id="status" data-state="checking" aria-live="polite">Checking…</p>
+        <p class="note">Response time: <span id="latency">—</span></p>
+        <p class="note">Last checked: <time id="checked-at">—</time></p>
+        <button id="check-now" type="button">Check now</button>
+      </article>
+      <article class="card">
+        <h2 class="label">Pats on this browser</h2>
+        <p class="value" id="pat-total">—</p>
+        <p class="note">Sum of saved plushie pat counters in this browser only.</p>
+      </article>
+      <article class="card">
+        <h2 class="label">Global requests / visitors</h2>
+        <p class="value">Not available</p>
+        <p class="note">GitHub Pages does not expose visitor or request totals to a static page. Add an analytics service or backend for global counts.</p>
+      </article>
+    </section>
+
+    <p class="note">The status check runs from your browser and is not a continuous uptime monitor. <a id="home-link" href="../">Back to the plushies</a></p>
+  </main>
+  <script>
+    (() => {
+      const status = document.getElementById("status");
+      const latency = document.getElementById("latency");
+      const checkedAt = document.getElementById("checked-at");
+      const homeUrl = new URL("../", window.location.href);
+      document.getElementById("home-link").href = homeUrl.href;
+
+      async function checkStatus() {
+        status.textContent = "Checking…";
+        status.dataset.state = "checking";
+        latency.textContent = "—";
+        const startedAt = performance.now();
+        try {
+          const response = await fetch(new URL("index.html", homeUrl), {
+            method: "HEAD",
+            cache: "no-store"
+          });
+          latency.textContent = `${Math.round(performance.now() - startedAt)} ms`;
+          status.textContent = response.ok ? "Online" : `HTTP ${response.status}`;
+          status.dataset.state = response.ok ? "online" : "offline";
+        } catch {
+          latency.textContent = "Unavailable";
+          status.textContent = "Offline / unreachable";
+          status.dataset.state = "offline";
+        }
+        const now = new Date();
+        checkedAt.dateTime = now.toISOString();
+        checkedAt.textContent = now.toLocaleString();
+      }
+
+      const plushieIds = [
+        "niyaniya", "koharu", "shiroko", "kuroko", "koyuki", "vindvdv",
+        "miya", "hina", "seia", "aoba", "hikari", "natsu", "nozomi"
+      ];
+      const total = plushieIds.reduce((sum, id) => {
+        const value = Number.parseInt(localStorage.getItem(`${id}-pat-count`) || "0", 10);
+        return sum + (Number.isFinite(value) && value > 0 ? value : 0);
+      }, 0);
+      document.getElementById("pat-total").textContent = new Intl.NumberFormat().format(total);
+
+      document.getElementById("check-now").addEventListener("click", checkStatus);
+      checkStatus();
+      window.setInterval(checkStatus, 60_000);
+    })();
+  </script>
+</body>
+</html>
